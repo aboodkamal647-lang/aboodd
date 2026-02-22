@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title> ABDELRAHMAN - Support Bot</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">                       
+    <style>
+        :root {
+            /* الألوان الغامقة */
+            --bg-color: #000000;         
+            --sidebar-bg: #111111;       
+            --header-bg: #1a73e8;       
+            --text-color: #ffffff;
+            --user-msg-bg: #000000;      
+            --ai-msg-bg: #1e1e1e;        
+            --input-bg: #1e1e1e;
+            --border-color: #333333;
+            --hover-color: #222222;
+            --sidebar-width: 280px;
+            
+            /* ألوان الأيقونات */
+            --user-icon-bg: #6330b6; /* بنفسجي */
+            --ai-icon-bg: #19c37d;   /* أخضر */
+        }
+
+        /* وضع النهار */
+        body.light-mode {
+            --bg-color: #ffffff;
+            --sidebar-bg: #f8f9fa;
+            --header-bg: #1a73e8; 
+            --text-color: #000000;
+            --user-msg-bg: #ffffff;
+            --ai-msg-bg: #f1f3f4;
+            --input-bg: #f1f3f4;
+            --border-color: #dadce0;
+            --hover-color: #e8eaed;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            height: 100vh;
+            display: flex;
+            overflow: hidden;
+        }
+
+        /* القائمة الجانبية */
+        .sidebar {
+            width: var(--sidebar-width);
+            background-color: var(--sidebar-bg);
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            border-left: 1px solid var(--border-color);
+            position: fixed;
+            right: 0;
+            top: 0;
+            z-index: 1000;
+            transition: transform 0.3s ease;
+        }
+
+        .sidebar.closed { transform: translateX(100%); }
+
+        .new-chat-container { padding: 20px; }
+        .new-chat-btn {
+            width: 100%;
+            padding: 12px;
+            background: #1a73e8;
+            border: none;
+            color: white;
+            border-radius: 5px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            font-weight: bold;
+            transition: 0.2s;
+        }
+        .new-chat-btn:hover { opacity: 0.9; }
+
+        .history-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .history-item {
+            padding: 12px;
+            border-radius: 5px;
+            cursor: pointer;
+            color: var(--text-color);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 14px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .history-item:hover { background-color: var(--hover-color); }
+        .history-item.active { background-color: var(--hover-color); font-weight: bold; }
+
+        .sidebar-footer {
+            padding: 15px;
+            border-top: 1px solid var(--border-color);
+            background-color: var(--sidebar-bg);
+        }
+
+        .footer-btn {
+            width: 100%;
+            padding: 12px;
+            cursor: pointer;
+            border-radius: 5px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: var(--text-color);
+            font-size: 14px;
+            transition: 0.2s;
+            margin-bottom: 5px;
+        }
+        .footer-btn:hover { background-color: var(--hover-color); }
+
+        /* المحتوى الرئيسي */
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            margin-right: var(--sidebar-width);
+            background-color: var(--bg-color);
+            transition: margin-right 0.3s ease;
+            position: relative;
+        }
+        .main-content.full-width { margin-right: 0; }
+
+        /* الشريط العلوي */
+        .top-header {
+            background-color: var(--header-bg);
+            color: white;
+            padding: 10px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            height: 60px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+
+        .header-left { display: flex; align-items: center; gap: 15px; }
+        .menu-toggle { background: none; border: none; color: white; font-size: 1.2em; cursor: pointer; }
+        .model-selector { display: flex; align-items: center; gap: 8px; font-weight: bold; font-size: 1.1em; cursor: pointer; }
+        .sparkle-icon { color: #8ab4f8; }
+
+        /* الشات */
+        .chat-box { flex: 1; overflow-y: auto; padding: 20px; padding-bottom: 120px; }
+        .message-row { display: flex; gap: 15px; margin-bottom: 25px; width: 100%; max-width: 900px; margin-left: auto; margin-right: auto; }
+        
+        .message-avatar {
+            width: 35px; height: 35px; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-weight: bold; color: white; font-size: 12px; flex-shrink: 0;
+        }
+        .user-icon { background-color: var(--user-icon-bg); border-radius: 50%; } 
+        .ai-icon { background-color: var(--ai-icon-bg); border-radius: 4px; }
+
+        .message-content { flex: 1; line-height: 1.6; padding-top: 5px; }
+        .sender-name { font-weight: bold; margin-bottom: 5px; font-size: 0.9em; opacity: 0.9; }
+
+        /* الكتابة */
+        .input-area-wrapper {
+            position: absolute; bottom: 0; left: 0; width: 100%; padding: 20px;
+            background: linear-gradient(to top, var(--bg-color) 70%, transparent);
+        }
+        .input-container {
+            max-width: 900px; margin: 0 auto; position: relative; background-color: var(--input-bg);
+            border-radius: 25px; border: 1px solid var(--border-color); padding: 10px 15px; display: flex; align-items: center;
+        }
+        input { flex: 1; background: transparent; border: none; padding: 10px; color: var(--text-color); font-size: 16px; outline: none; text-align: right; }
+        
+        .send-btn {
+            background: #1a73e8; color: white; border: none; width: 35px; height: 35px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; margin-right: 10px;
+        }
+        .send-btn:disabled { background: #555; cursor: not-allowed; }
+
+        @media (max-width: 768px) {
+            .sidebar { width: 85%; }
+            .main-content { margin-right: 0 !important; }
+            .overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.7); z-index: 900; display: none; }
+            .overlay.active { display: block; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="overlay" id="overlay" onclick="toggleSidebar()"></div>
+
+    <div class="sidebar" id="sidebar">
+        <div class="new-chat-container">
+            <button class="new-chat-btn" onclick="startNewChat()">
+                <i class="fas fa-plus"></i> محادثة جديدة
+            </button>
+        </div>
+
+        <div class="history-list" id="historyList"></div>
+
+        <div class="sidebar-footer">
+            <div class="footer-btn" onclick="clearAllChats()">
+                <i class="fas fa-trash-alt" style="color: #ff4444;"></i>
+                حذف جميع المحادثات
+            </div>
+            <div class="footer-btn" onclick="toggleTheme()">
+                <i class="fas fa-adjust" id="themeIcon"></i>
+                <span id="themeText">تغيير المظهر (ليلي/نهاري)</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="main-content" id="mainContent">
+        <div class="top-header">
+            <div class="header-left">
+                <button class="menu-toggle" onclick="toggleSidebar()">
+                    <i class="fas fa-bars"></i>
+                </button>
+                <div class="model-selector">
+                    المساعد الذكي (عبود) - Customer Support
+                    <i class="fas fa-chevron-down" style="font-size: 0.8em; opacity: 0.7;"></i>
+                </div>
+            </div>
+            <div class="model-selector">
+                <i class="fas fa-database sparkle-icon"></i>
+                وضع الداتا بيس
+            </div>
+        </div>
+
+        <div class="chat-box" id="chatBox"></div>
+
+        <div class="input-area-wrapper">
+            <div class="input-container">
+                <input type="text" id="userInput" placeholder="اسأل عن (Apple, Spotify, UPS, Chase)..." onkeypress="handleEnter(event)">
+                <button class="send-btn" id="sendBtn" onclick="sendMessage()">
+                    <i class="fas fa-paper-plane"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+<script>
+    // ==========================================
+    // قاعدة البيانات المحلية المسحوبة من sample.csv
+    // ==========================================
+    const localDatabase = [
+        {
+            keywords: ["apple", "keyboard", "notification", "ios", "أبل", "كيبورد"],
+            reply: "@AppleSupport causing the reply to be disregarded and the tapped notification under the keyboard is opened😡😡😡 \n\n (هذه عينة من بيانات الدعم الخاصة بشركة Apple من ملفك)"
+        },
+        {
+            keywords: ["chase", "bank", "business", "zip", "بنك"],
+            reply: "Your business means a lot to us. Please DM your name, zip code and additional details about your concern. ^RR \n\n (هذا رد موثق من شركة Chase Support من ملفك)"
+        },
+        {
+            keywords: ["train", "virgin", "livechat", "call", "قطار"],
+            reply: "LiveChat is online at the moment - contact 03331 031 031 option 1, 4, 3 (Leave a message) to request a call back \n\n (هذا رد موثق من VirginTrains من ملفك)"
+        },
+        {
+            keywords: ["hp", "print", "serial", "طابعة"],
+            reply: "Problem with printhead Serial# TH536D1HN #hpcswus #hpprnt \n\n (هذه عينة مشكلة طابعة HP من ملفك)"
+        },
+        {
+            keywords: ["ups", "amazon", "delivery", "توصيل", "شحن"],
+            reply: "UPS has a service called My Choice that will allow your packages to be delivered to UPS Store. ^ML \n\n (هذا رد موثق من UPSHelp من ملفك)"
+        },
+        {
+            keywords: ["spotify", "premium", "family", "سبوتيفاي", "موسيقى"],
+            reply: "Can you let us know if you're the plan manager? Also, what's the make and model of the device you're using? \n\n (هذا رد موثق من SpotifyCares من ملفك)"
+        },
+        {
+            keywords: ["hello", "hi", "مرحبا", "مرحباً", "السلام", "اهلا"],
+            reply: "مرحباً بك! أنا المساعد عبود. لقد تم فصلي عن الإنترنت، وأنا الآن أقرأ الردود فقط من قاعدة بيانات `sample.csv` الخاصة بخدمة العملاء. اسألني عن Apple, Chase, UPS, أو Spotify!"
+        }
+    ];
+
+    const sidebar = document.getElementById('sidebar');
+    const mainContent = document.getElementById('mainContent');
+    const overlay = document.getElementById('overlay');
+    const chatBox = document.getElementById('chatBox');
+    const userInput = document.getElementById('userInput');
+    const sendBtn = document.getElementById('sendBtn');
+    const historyList = document.getElementById('historyList');
+
+    let allSessions = JSON.parse(localStorage.getItem('allSessions')) || [];
+    let currentSessionId = null;
+
+    window.onload = function() {
+        if (localStorage.getItem('theme') === 'light') {
+            document.body.classList.add('light-mode');
+        }
+
+        if (allSessions.length === 0) {
+            startNewChat();
+        } else {
+            currentSessionId = allSessions[0].id;
+            renderHistory();
+            loadChat(currentSessionId);
+        }
+        if (window.innerWidth <= 768) closeSidebar();
+    };
+
+    function toggleSidebar() {
+        sidebar.classList.toggle('closed');
+        if (window.innerWidth > 768) {
+            mainContent.classList.toggle('full-width');
+        } else {
+            overlay.classList.toggle('active');
+        }
+    }
+
+    function closeSidebar() {
+        sidebar.classList.add('closed');
+        overlay.classList.remove('active');
+        if (window.innerWidth > 768) mainContent.classList.add('full-width');
+    }
+
+    function startNewChat() {
+        const newId = Date.now();
+        const newSession = { id: newId, title: "محادثة جديدة", messages: [] };
+        allSessions.unshift(newSession);
+        currentSessionId = newId;
+        saveSessions();
+        renderHistory();
+        loadChat(newId);
+        if (window.innerWidth <= 768) closeSidebar();
+    }
+
+    function loadChat(id) {
+        currentSessionId = id;
+        chatBox.innerHTML = '';
+        const session = allSessions.find(s => s.id === id);
+        
+        if (session && session.messages.length > 0) {
+            session.messages.forEach(msg => appendMessage(msg.text, msg.sender));
+        } else {
+            chatBox.innerHTML = `
+            <div style="text-align:center; padding-top:100px; opacity:0.5;">
+                <i class="fas fa-database" style="font-size: 50px; margin-bottom: 20px;"></i>
+                <h2>مساعد الداتا بيس (عبود)</h2>
+                <p> النسخه المحسنه مربوط حالياً بملف sample.csv</p>
+            </div>`;
+        }
+        renderHistory();
+    }
+
+    function renderHistory() {
+        historyList.innerHTML = '';
+        allSessions.forEach(session => {
+            const div = document.createElement('div');
+            div.className = `history-item ${session.id === currentSessionId ? 'active' : ''}`;
+            div.innerHTML = `<i class="far fa-comment-alt"></i> ${session.title}`;
+            div.onclick = () => {
+                loadChat(session.id);
+                if (window.innerWidth <= 768) closeSidebar();
+            };
+            historyList.appendChild(div);
+        });
+    }
+
+    function clearAllChats() {
+        if (confirm("حذف كل شيء؟")) {
+            allSessions = [];
+            saveSessions();
+            startNewChat();
+        }
+    }
+
+    function toggleTheme() {
+        document.body.classList.toggle('light-mode');
+        const isLight = document.body.classList.contains('light-mode');
+        localStorage.setItem('theme', isLight ? 'light' : 'dark');
+    }
+
+    function saveSessions() {
+        localStorage.setItem('allSessions', JSON.stringify(allSessions));
+    }
+
+    function handleEnter(e) { if (e.key === 'Enter') sendMessage(); }
+
+    // دالة البحث المُحدثة بالرد المرتب
+    function findAnswerInDatabase(text) {
+        text = text.toLowerCase();
+        for (let item of localDatabase) {
+            for (let word of item.keywords) {
+                if (text.includes(word)) {
+                    return item.reply;
+                }
+            }
+        }
+        // الرد الافتراضي المرتب
+        return "عذراً، لم أتمكن من العثور على إجابة لاستفسارك في قاعدة بيانات الدعم الفني الحالية. 🔍 <br><br> يُرجى التأكد من الكلمات المستخدمة، أو يمكنك سؤالي عن خدمات الشركات المدعومة لدينا مثل: <b>Apple, Chase, UPS, Spotify</b>.";
+    }
+
+    function sendMessage() {
+        const text = userInput.value.trim();
+        if (!text) return;
+
+        appendMessage(text, 'user');
+        saveMessageToSession(text, 'user');
+        userInput.value = '';
+
+        const session = allSessions.find(s => s.id === currentSessionId);
+        if (session && session.messages.length === 1) {
+            session.title = text.substring(0, 20);
+            saveSessions();
+            renderHistory();
+        }
+
+        sendBtn.disabled = true;
+
+        // تأثير سرعة الرد ليعطي طابع إنه بيبحث بالملف
+        setTimeout(() => {
+            const reply = findAnswerInDatabase(text);
+            appendMessage(reply, 'ai');
+            saveMessageToSession(reply, 'ai');
+            sendBtn.disabled = false;
+        }, 800);
+    }
+
+    function appendMessage(text, sender) {
+        const div = document.createElement('div');
+        div.className = 'message-row';
+        
+        let avatarHtml = '', nameHtml = '';
+        
+        if (sender === 'user') {
+            avatarHtml = '<div class="message-avatar user-icon">أنت</div>';
+            nameHtml = '<div class="sender-name" style="color: #a97cf8;">أنت</div>'; 
+        } else {
+            avatarHtml = '<div class="message-avatar ai-icon">DB</div>';
+            nameHtml = '<div class="sender-name" style="color: #19c37d;">عبود (داتا بيس)</div>';
+        }
+
+        const formattedText = text.replace(/\*\*(.*?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
+
+        div.innerHTML = `
+            ${avatarHtml}
+            <div class="message-content">
+                ${nameHtml}
+                <div>${formattedText}</div>
+            </div>
+        `;
+        
+        chatBox.appendChild(div);
+        chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    function saveMessageToSession(text, sender) {
+        const session = allSessions.find(s => s.id === currentSessionId);
+        if (session) {
+            session.messages.push({ text, sender });
+            saveSessions();
+        }
+    }
+</script>
+
+</body>
+</html>
